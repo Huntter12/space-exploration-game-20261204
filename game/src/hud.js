@@ -45,6 +45,8 @@ export function logLine(hud, state, text) {
   hud.log.innerHTML = state.log
     .map((l) => `<div class="log-line">${escapeHtml(l)}</div>`)
     .join('');
+  // Newest lines stay visible: the log is newest-last.
+  hud.log.scrollTop = hud.log.scrollHeight;
 }
 
 /** Re-render the whole log from state.log (staged shots set it directly). */
@@ -52,6 +54,7 @@ export function refreshLog(hud, state) {
   hud.log.innerHTML = state.log
     .map((l) => `<div class="log-line">${escapeHtml(l)}</div>`)
     .join('');
+  hud.log.scrollTop = hud.log.scrollHeight;
 }
 
 function escapeHtml(s) {

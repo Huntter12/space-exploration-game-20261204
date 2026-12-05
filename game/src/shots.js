@@ -61,10 +61,10 @@ export function applyShot(state, name) {
     halcyon.scanProgress = 62;
     state.shotCamera = { x: 887, y: -560, zoom: 0.78, w: 1280, h: 480 };
     setLog(state, [
-      'T+00:04:11  Surveyed Veyra — banded giant mapped, storms logged.',
-      'T+00:09:38  Artifact recovered: Icarus Core — warm after forty years cold.',
-      'T+00:15:02  Mined 12 ore in the belt — tanks holding, hull steady.',
-      'T+00:22:27  Scanning SS Halcyon — derelict hull, beacon still blinking.',
+      'T+00:04:11  Surveyed Veyra — banded giant mapped.',
+      'T+00:09:38  Icarus Core — warm after forty years cold.',
+      'T+00:15:02  Mined 12 ore in the belt — tanks holding.',
+      'T+00:22:27  Scanning SS Halcyon — beacon still blinking.',
     ]);
     return true;
   }
@@ -85,11 +85,11 @@ export function applyShot(state, name) {
     state.miningRock = nearestRock(state, -1790, -800);
     state.shotCamera = { x: -1790, y: -800, zoom: 1.0, w: 1280, h: 480 };
     setLog(state, [
-      'T+00:11:04  Surveyed Ilya — ice shell cracked, black ocean below.',
-      "T+00:19:47  Artifact recovered: Ember Astrolabe — it still points at a star no chart remembers.",
-      'T+00:26:31  Artifact recovered: Vigil\'s Last Log — "We held the line so someone else could map it."',
-      'T+00:31:12  Mined 18 ore in the belt — the rocks here run rich.',
-      'T+00:35:05  Scanning Icarus Relay — signal strong, hull holding.',
+      'T+00:11:04  Surveyed Ilya — ice over a black ocean.',
+      'T+00:19:47  Ember Astrolabe — a star no chart remembers.',
+      'T+00:26:31  Vigil\'s Last Log — "We held the line."',
+      'T+00:31:12  Mined 18 ore — the belt here runs rich.',
+      'T+00:35:05  Scanning Icarus Relay — signal strong.',
     ]);
     return true;
   }
@@ -110,11 +110,11 @@ export function applyShot(state, name) {
     vigil.scanProgress = 100;
     state.shotCamera = { x: 2492, y: 895, zoom: 0.85, w: 1280, h: 480 };
     setLog(state, [
-      'T+00:29:10  Mined 31 ore — hold is full, time to finish the map.',
-      'T+00:33:47  Surveyed Nhal — ringed giant charted in full.',
-      'T+00:38:02  Surveyed Pyros — lava cracks mapped, heat shields holding.',
-      "T+00:41:19  Artifact recovered: Vigil's Last Log — \"We held the line so someone else could map it.\"",
-      'T+00:41:19  SURVEY COMPLETE — every world mapped, every artifact home.',
+      'T+00:29:10  Mined 31 ore — hold is full.',
+      'T+00:33:47  Surveyed Nhal — ringed giant charted.',
+      'T+00:38:02  Surveyed Pyros — lava cracks mapped.',
+      'T+00:41:19  Vigil\'s Last Log — "We held the line."',
+      'T+00:41:19  SURVEY COMPLETE — every world mapped.',
     ]);
     // The artifact banner, held up for the still frame.
     state.stagedBanner = {
@@ -135,9 +135,9 @@ export function applyShot(state, name) {
     placeShip(state, 2600, -2200, 0.4, false);
     state.chartOpen = true;
     setLog(state, [
-      'T+00:12:40  Surveyed Keth — rust plains mapped, craters counted.',
-      "T+00:18:22  Artifact recovered: Ember Astrolabe — it still points at a star no chart remembers.",
-      'T+00:24:05  Mined 24 ore — refuel at Haven Ring, then on to Nhal.',
+      'T+00:12:40  Surveyed Keth — rust plains mapped.',
+      'T+00:18:22  Ember Astrolabe — a star no chart remembers.',
+      'T+00:24:05  Mined 24 ore — refuel at Haven Ring.',
     ]);
     return true;
   }
