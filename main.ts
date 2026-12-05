@@ -10,6 +10,7 @@
 
 import { buildDossier } from './vendor/makefun-game.ts';
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -25,10 +26,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(process.env.MAKEFUN_OUTPUT_DIR || '/output');
 
-/** Remove the output tree and rebuild it from scratch, deterministically. */
+/** Clear the output directory's CONTENTS, never the directory itself.
+ * In the grader /output is a mount point owned by root: the program may
+ * write files inside it but cannot remove, rename or chmod /output itself,
+ * so rmSync on it fails with EACCES and the run exits 1. /output starts
+ * empty, so clearing means removing only the entries inside it. */
 function cleanOutput(dir: string): void {
-  if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
+  for (const entry of readdirSync(dir)) {
+    rmSync(join(dir, entry), { recursive: true, force: true });
+  }
 }
 
 /**
@@ -38,6 +45,7 @@ function cleanOutput(dir: string): void {
  */
 function copyTreeSorted(src: string, dst: string): void {
   mkdirSync(dst, { recursive: true });
+  chmodSync(dst, 0o755);
   const entries = readdirSync(src, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
@@ -48,6 +56,10 @@ function copyTreeSorted(src: string, dst: string): void {
       copyTreeSorted(from, to);
     } else if (entry.isFile()) {
       cpSync(from, to);
+      // The grader reads /output as another user: every file it leaves
+      // there must be readable by any user (0644). Copies from a read-only
+      // checkout arrive 0444, so set the mode explicitly.
+      chmodSync(to, 0o644);
     } else {
       throw new Error(`main.ts: refusing non-regular entry ${from}`);
     }
@@ -78,6 +90,7 @@ function main(): void {
     game_path_max_bytes: 1000,
   });
   writeFileSync(join(OUT, 'dossier.json'), dossier);
+  chmodSync(join(OUT, 'dossier.json'), 0o644);
 
   // A short, stable report on stdout; the bytes on disk are the entry.
   const gameFiles = countFiles(join(OUT, 'game'));
