@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBERLINE SURVEY — SS Meridian</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #03060f; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #d8e8ee;
+    -webkit-user-select: none; user-select: none;
+  }
+  #game-canvas { position: fixed; inset: 0; display: block; }
+
+  .panel {
+    position: fixed; z-index: 10;
+    background: rgba(4, 12, 20, 0.72);
+    border: 1px solid rgba(120, 200, 230, 0.35);
+    border-radius: 6px;
+    padding: 8px 11px;
+    font-size: 13px; line-height: 1.45;
+    backdrop-filter: blur(2px);
+    pointer-events: none;
+  }
+  .panel h1 { font-size: 15px; letter-spacing: 0.12em; color: #e8f2f4; }
+  .panel .sub { font-size: 12px; color: #9fd8e8; }
+  .panel .clock { font-size: 13px; color: #ffd9a0; font-variant-numeric: tabular-nums; }
+
+  #hud-top-left { top: 10px; left: 10px; min-width: 250px; }
+  #hud-objective { margin-top: 3px; font-size: 12px; color: #bdf3d8; }
+
+  #hud-top-right { top: 10px; right: 10px; width: 230px; text-align: left; }
+  .bar-row { display: flex; align-items: center; gap: 7px; margin: 3px 0; }
+  .bar-label { width: 86px; font-size: 12px; letter-spacing: 0.05em; color: #c8dde4; }
+  .bar-track {
+    flex: 1; height: 11px; background: rgba(255,255,255,0.12);
+    border-radius: 3px; overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.15s linear; }
+  #hud-fuel-bar { background: linear-gradient(90deg, #2f9e8f, #7de8c8); width: 100%; }
+  #hud-hull-bar { background: linear-gradient(90deg, #b26a2a, #ffb347); width: 100%; }
+  .bar-fill.low { background: linear-gradient(90deg, #a32a1a, #ff5a4a) !important; }
+  .stat-line { font-size: 13px; color: #e8f2f4; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat-line b { color: #ffd9a0; font-weight: 600; }
+
+  #hud-log {
+    left: 10px; bottom: 10px; width: 430px; max-height: 132px;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 12px; line-height: 1.5; overflow: hidden;
+  }
+  #hud-log .log-title { font-size: 11px; letter-spacing: 0.14em; color: #9fd8e8; margin-bottom: 3px; }
+  .log-line { white-space: normal; overflow-wrap: break-word; color: #d8e8ee; }
+
+  #hud-target {
+    right: 10px; bottom: 10px; width: 240px; text-align: left;
+    font-size: 13px;
+  }
+  #hud-target .t-name { font-size: 14px; font-weight: 700; color: #e8f2f4; letter-spacing: 0.06em; }
+  #hud-target .t-kind { color: #9fd8e8; font-size: 12px; }
+  #hud-target .t-dist { color: #ffd9a0; font-variant-numeric: tabular-nums; }
+  #hud-target .t-row { margin-top: 2px; }
+  #hud-speed { color: #bdf3d8; }
+
+  #hud-hint {
+    position: fixed;
+    top: 132px; right: 10px;
+    font-size: 12px; color: #8fb8c4; background: rgba(4, 12, 20, 0.55);
+    padding: 5px 12px; border-radius: 12px; white-space: nowrap;
+    z-index: 10;
+  }
+  #hud-hint b { color: #d8e8ee; }
+
+  /* While the system chart is open it owns the whole frame: the DOM HUD
+     steps aside so nothing overlaps the chart's own header and legend. */
+  body.chart-open .panel,
+  body.chart-open #hud-hint { display: none !important; }
+
+  /* While a banner is up it owns the centre: the hint steps aside so it
+     never cuts across the banner's corner. */
+  body.has-banner #hud-hint { display: none !important; }
+
+  #hud-warn {
+    left: 50%; top: 10px; transform: translateX(-50%);
+    color: #ff8a6a; border-color: rgba(255, 110, 70, 0.6);
+    font-weight: 700; letter-spacing: 0.06em; font-size: 13px;
+    animation: blink 0.9s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.45; } }
+
+  #hud-dock {
+    left: 50%; top: 52px; transform: translateX(-50%);
+    color: #7dffb0; border-color: rgba(125, 255, 176, 0.5);
+    font-size: 13px; font-weight: 600;
+  }
+
+  #hud-banner {
+    position: fixed; z-index: 20; left: 50%; top: 34%;
+    transform: translate(-50%, -50%);
+    text-align: center; pointer-events: none;
+    background: rgba(4, 14, 22, 0.82);
+    border: 1px solid rgba(125, 255, 176, 0.7);
+    border-radius: 8px; padding: 18px 34px; min-width: 420px;
+    box-shadow: 0 0 34px rgba(80, 220, 180, 0.25);
+  }
+  #hud-banner-title { font-size: 26px; letter-spacing: 0.18em; color: #bdf3d8; font-weight: 800; }
+  #hud-banner-sub { font-size: 15px; color: #e8f2f4; margin-top: 6px; line-height: 1.4; }
+  #hud-banner.banner-bad { border-color: rgba(255, 110, 70, 0.8); box-shadow: 0 0 34px rgba(255, 90, 50, 0.25); }
+  #hud-banner.banner-bad #hud-banner-title { color: #ffb08a; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div id="hud-top-left" class="panel">
+  <h1>SS MERIDIAN</h1>
+  <div class="sub">EMBERLINE SYSTEM &middot; <span id="hud-clock" class="clock">T+00:00:00</span></div>
+  <div id="hud-objective">OBJECTIVE: survey 6 worlds + recover 3 artifacts</div>
+</div>
+
+<div id="hud-top-right" class="panel">
+  <div class="bar-row"><span id="hud-fuel-text" class="bar-label">FUEL 100%</span><div class="bar-track"><div id="hud-fuel-bar" class="bar-fill"></div></div></div>
+  <div class="bar-row"><span id="hud-hull-text" class="bar-label">HULL 100%</span><div class="bar-track"><div id="hud-hull-bar" class="bar-fill"></div></div></div>
+  <div class="stat-line"><b id="hud-minerals">MINERALS 0</b> &nbsp;·&nbsp; <b id="hud-artifacts">ARTIFACTS 0/3</b></div>
+  <div class="stat-line"><b id="hud-survey">SURVEY 0%</b></div>
+</div>
+
+<div id="hud-log" class="panel">
+  <div class="log-title">DISCOVERY LOG</div>
+</div>
+
+<div id="hud-target" class="panel">
+  <div class="t-name" id="hud-target-name">—</div>
+  <div class="t-kind" id="hud-target-kind">no site in range</div>
+  <div class="t-row"><span class="t-dist" id="hud-target-dist"></span></div>
+  <div class="t-row">REFUEL: <span id="hud-refuel-name">—</span> <span class="t-dist" id="hud-refuel-dist"></span></div>
+  <div class="t-row"><span id="hud-speed">SPEED 0 u/s</span></div>
+</div>
+
+<div id="hud-hint"><b>WASD</b> thrust &amp; steer &nbsp;·&nbsp; <b>SPACE</b> brake &nbsp;·&nbsp; <b>E</b> scan &nbsp;·&nbsp; <b>M</b> system chart &nbsp;·&nbsp; <b>click</b> set beacon</div>
+<div id="hud-warn" class="panel hidden"></div>
+<div id="hud-dock" class="panel hidden"></div>
+
+<div id="hud-banner" class="hidden">
+  <div id="hud-banner-title"></div>
+  <div id="hud-banner-sub"></div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
