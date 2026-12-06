@@ -18,13 +18,18 @@ export function createScan() {
 
 /**
  * Nearest scannable body within scan range of the ship, or null.
- * Wrecks already recovered are not scannable again.
+ * Wrecks already recovered are not scannable again, and neither is a
+ * planet already surveyed to 100%: a finished body must never steal the
+ * scan from a wreck parked beside it (v2's Halcyon sat 14u off Veyra's
+ * surface, so the scan locked onto the finished giant forever), and
+ * re-scanning a finished body fired its survey event every frame.
  */
 export function nearestScannable(ship, bodies) {
   let best = null;
   let bestD = Infinity;
   for (const b of bodies) {
     if (b.scanKind === 'wreck' && b.recovered) continue;
+    if (b.scanProgress >= 100) continue;
     const d = dist(ship.x, ship.y, b.x, b.y) - b.radius;
     if (d < TUNING.scanRangePad && d < bestD) {
       best = b;

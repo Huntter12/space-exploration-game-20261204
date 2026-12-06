@@ -304,4 +304,4 @@ ensureAudio();
 requestAnimationFrame(frame);
 
 // Test hook: the play-test driver reads and drives the game through this.
-window.__emberline = { state, input: state.input, version: 'emberline-1.0' };
+window.__emberline = { state, input: state.input, version: 'emberline-3.0' };

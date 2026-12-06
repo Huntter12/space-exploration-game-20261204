@@ -16,6 +16,9 @@ export const WORLD = {
   // Camera: fraction of the view kept as margin around the ship.
   cameraZoom: 0.92,
   cameraZoomShot: 0.8,
+  // Visual scale of the ship sprite (physics radii are untouched): the ship
+  // is the hero of every frame, so it draws twice as large as in v2.
+  shipScale: 2,
 };
 
 // ---------------------------------------------------------------- tuning
@@ -44,6 +47,10 @@ export const TUNING = {
   mineralsPerSecond: 1.6,
   lowFuelWarn: 25,
   lowHullWarn: 25,
+  // Route planning: estimated fuel per world unit of a leg, at cruise
+  // (burn 2.4/s at ~200 u/s average). Shown with a "~" — an estimate, and
+  // the leg label says so by rounding to whole fuel.
+  legFuelPerUnit: 0.012,
 };
 
 // ---------------------------------------------------------------- planets

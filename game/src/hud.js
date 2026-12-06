@@ -5,6 +5,7 @@
 import { formatClock, mineralCount, surveyPercent } from './resources.js';
 import { shipSpeed } from './physics.js';
 import { dist } from './physics.js';
+import { nextTarget } from './route.js';
 
 const LOG_MAX_LINES = 6;
 
@@ -25,6 +26,7 @@ export function bindHud(doc) {
     targetName: $('hud-target-name'),
     targetKind: $('hud-target-kind'),
     targetDist: $('hud-target-dist'),
+    next: $('hud-next'),
     refuelName: $('hud-refuel-name'),
     refuelDist: $('hud-refuel-dist'),
     speed: $('hud-speed'),
@@ -121,6 +123,12 @@ export function updateHud(hud, state) {
     hud.refuelName.textContent = nearest.name.toUpperCase();
     hud.refuelDist.textContent = `${Math.round(nearestD)} u`;
   }
+
+  // Next move: the nearest unscanned world or unrecovered wreck.
+  const nx = nextTarget(state);
+  hud.next.textContent = nx
+    ? `${nx.name.toUpperCase()} — ${Math.round(nx.dist).toLocaleString('en-US')}u`
+    : '—';
 
   // Objective line follows progress.
   if (res.outcome === 'won') {

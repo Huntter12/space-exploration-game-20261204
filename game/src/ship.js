@@ -17,17 +17,20 @@ export function createShip(spawn) {
   };
 }
 
+import { WORLD } from './config.js';
+
 /** Push exhaust particles while thrusting; age and drop the old ones. */
 export function updateTrail(ship, thrusting, dt) {
   if (thrusting) {
-    const bx = ship.x - Math.cos(ship.angle) * 34;
-    const by = ship.y - Math.sin(ship.angle) * 34;
-    for (let i = 0; i < 2; i++) {
+    // Trail starts at the tail of the (2x) hull, so it reads as one plume.
+    const bx = ship.x - Math.cos(ship.angle) * 34 * WORLD.shipScale;
+    const by = ship.y - Math.sin(ship.angle) * 34 * WORLD.shipScale;
+    for (let i = 0; i < 3; i++) {
       ship.trail.push({
-        x: bx + (Math.random() - 0.5) * 8,
-        y: by + (Math.random() - 0.5) * 8,
-        life: 0.55,
-        max: 0.55,
+        x: bx + (Math.random() - 0.5) * 10,
+        y: by + (Math.random() - 0.5) * 10,
+        life: 0.9,
+        max: 0.9,
       });
     }
   }
@@ -36,7 +39,7 @@ export function updateTrail(ship, thrusting, dt) {
     p.life -= dt;
     if (p.life <= 0) ship.trail.splice(i, 1);
   }
-  if (ship.trail.length > 90) ship.trail.splice(0, ship.trail.length - 90);
+  if (ship.trail.length > 140) ship.trail.splice(0, ship.trail.length - 140);
   ship.flame += ((thrusting ? 1 : 0) - ship.flame) * Math.min(1, dt * 10);
 }
 
@@ -45,10 +48,10 @@ export function drawTrail(ctx, ship) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const p of ship.trail) {
-    const a = (p.life / p.max) * 0.55;
+    const a = (p.life / p.max) * 0.6;
     ctx.fillStyle = `rgba(90, 220, 255, ${a})`;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 2.5 + (1 - p.life / p.max) * 4, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, (2.5 + (1 - p.life / p.max) * 4) * WORLD.shipScale * 0.8, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -59,6 +62,9 @@ export function drawShip(ctx, ship, time) {
   ctx.save();
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.angle);
+  // The whole sprite scales: hull, flame and lights together, so the ship
+  // reads as one vessel ~140 px long at zoom 1 instead of a 70 px speck.
+  ctx.scale(WORLD.shipScale, WORLD.shipScale);
 
   // Engine flame: flickering teal-orange tongue behind the hull.
   if (ship.flame > 0.05) {

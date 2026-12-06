@@ -3,6 +3,13 @@
 // late-game moment: progress is always visible (minerals above zero,
 // artifacts 1-3 of 3, survey 40-100%). Nothing here is a mock or an image;
 // it sets the same state live play would have reached.
+//
+// v3 staging: every shot camera is the real 1280x720 frame (v2 carried
+// 1280x480, which left the bottom band unpainted and the additive nebula
+// washes accumulated to white there), the ship draws 2x, and the in-flight
+// shots set a beacon so the priced route line is visible.
+
+import { WORLD } from './config.js';
 
 function setSurvey(state, percents) {
   // percents: { veyra, keth, ilya, sarn, pyros, nhal } — must average as noted.
@@ -25,14 +32,15 @@ function placeShip(state, x, y, angle, thrusting) {
   state.ship.angle = angle;
   state.ship.flame = thrusting ? 1 : 0;
   // A short pre-seeded exhaust trail so the thrust reads in a still frame.
+  // The 2x hull puts the tail 34*scale units behind the nose.
   state.ship.trail = [];
   if (thrusting) {
     for (let i = 1; i <= 10; i++) {
       state.ship.trail.push({
-        x: x - Math.cos(angle) * (34 + i * 9),
-        y: y - Math.sin(angle) * (34 + i * 9),
-        life: 0.55 - i * 0.045,
-        max: 0.55,
+        x: x - Math.cos(angle) * (34 + i * 9) * WORLD.shipScale,
+        y: y - Math.sin(angle) * (34 + i * 9) * WORLD.shipScale,
+        life: 0.9 - i * 0.08,
+        max: 0.9,
       });
     }
   }
@@ -46,20 +54,23 @@ function setLog(state, lines) {
 export function applyShot(state, name) {
   const R = state.res;
   if (name === 'cover') {
-    // Mid-game: thrusting past Veyra while scanning the Halcyon wreck.
-    // Veyra (778,-545), Halcyon (996,-575): nearly level, ~220 apart.
+    // Mid-game: thrusting toward the Halcyon wreck with banded Veyra huge
+    // beside it, and the plotted course running on toward Sarn — the next
+    // world still to map. The ship is the hero: 2x sprite, tight camera.
     const veyra = state.planets.find((p) => p.id === 'veyra');
+    const sarn = state.planets.find((p) => p.id === 'sarn');
     const halcyon = state.wrecks.find((w) => w.id === 'halcyon');
     setSurvey(state, { veyra: 100, keth: 82, ilya: 100, sarn: 0, pyros: 0, nhal: 0 }); // 47%
     recover(state, 'icarus', 'Icarus Core');
     R.fuel = 58; R.hull = 88; R.minerals = 12; R.missionTime = 1347;
-    placeShip(state, 918, -512, -0.35, true);
-    state.ship.beacon = { x: veyra.x + 320, y: veyra.y - 260 };
+    placeShip(state, 860, -460, -0.7, true);
+    // The route onward: Sarn, the nearest unscanned world, 2,497u away.
+    state.ship.beacon = { x: sarn.x, y: sarn.y };
     state.scan.target = halcyon;
     state.scan.progress = 62;
     state.scan.active = true;
     halcyon.scanProgress = 62;
-    state.shotCamera = { x: 887, y: -560, zoom: 0.78, w: 1280, h: 480 };
+    state.shotCamera = { x: 880, y: -500, zoom: 1.15, w: 1280, h: 720 };
     setLog(state, [
       'T+00:04:11  Surveyed Veyra — banded giant mapped.',
       'T+00:09:38  Icarus Core — warm after forty years cold.',
@@ -70,20 +81,26 @@ export function applyShot(state, name) {
   }
 
   if (name === 'scan') {
-    // Deep in the belt, scanning the Icarus Relay with rocks all around.
+    // Deep in the belt, scanning the Icarus Relay with rocks all around,
+    // the mining beam biting the nearest rock, and the course plotted on
+    // toward Nhal — the last unmapped giant.
     const icarus = state.wrecks.find((w) => w.id === 'icarus');
+    const nhal = state.planets.find((p) => p.id === 'nhal');
     setSurvey(state, { veyra: 100, keth: 100, ilya: 100, sarn: 86, pyros: 40, nhal: 0 }); // 71%
     recover(state, 'halcyon', 'Ember Astrolabe');
     recover(state, 'vigil', "Vigil's Last Log");
     R.fuel = 44; R.hull = 72; R.minerals = 18; R.missionTime = 2105;
-    placeShip(state, -1790, -800, 2.6, false);
+    // Parked just clear of the wreck's own site label: the 2x hull must
+    // not print over the "Icarus Relay · Derelict wreck" line.
+    placeShip(state, -1700, -760, -2.55, false);
+    state.ship.beacon = { x: nhal.x, y: nhal.y };
     state.scan.target = icarus;
     state.scan.progress = 78;
     state.scan.active = true;
     icarus.scanProgress = 78;
     state.mining = true;
-    state.miningRock = nearestRock(state, -1790, -800);
-    state.shotCamera = { x: -1790, y: -800, zoom: 1.0, w: 1280, h: 480 };
+    state.miningRock = nearestRock(state, -1700, -760);
+    state.shotCamera = { x: -1790, y: -800, zoom: 1.25, w: 1280, h: 720 };
     setLog(state, [
       'T+00:11:04  Surveyed Ilya — ice over a black ocean.',
       'T+00:19:47  Ember Astrolabe — a star no chart remembers.',
@@ -95,7 +112,9 @@ export function applyShot(state, name) {
   }
 
   if (name === 'discovery') {
-    // The final artifact, over volcanic Pyros, Storm Aurek at the frame edge.
+    // The final artifact, over a brighter volcanic Pyros, Storm Aurek at
+    // the frame edge. No beacon: the survey is complete, and the banner
+    // owns the centre of this frame.
     const pyros = state.planets.find((p) => p.id === 'pyros');
     const vigil = state.wrecks.find((w) => w.id === 'vigil');
     setSurvey(state, { veyra: 100, keth: 100, ilya: 100, sarn: 100, pyros: 100, nhal: 100 }); // 100%
@@ -106,9 +125,9 @@ export function applyShot(state, name) {
     R.outcome = 'won';
     R.outcomeReason = 'Survey complete — every world mapped, every artifact home.';
     placeShip(state, 2330, 1000, -0.9, true);
-    state.ship.beacon = { x: pyros.x, y: pyros.y };
+    state.ship.beacon = null;
     vigil.scanProgress = 100;
-    state.shotCamera = { x: 2492, y: 895, zoom: 0.85, w: 1280, h: 480 };
+    state.shotCamera = { x: 2450, y: 950, zoom: 1.2, w: 1280, h: 720 };
     setLog(state, [
       'T+00:29:10  Mined 31 ore — hold is full.',
       'T+00:33:47  Surveyed Nhal — ringed giant charted.',
@@ -127,13 +146,15 @@ export function applyShot(state, name) {
 
   if (name === 'map') {
     // The chart, full of labels, with a strong mid-late game behind it.
+    // The ship parks in the clear bottom-left quadrant, away from every
+    // label, and the header names the next world to map.
     setSurvey(state, { veyra: 100, keth: 100, ilya: 100, sarn: 92, pyros: 100, nhal: 0 }); // 82%
     recover(state, 'halcyon', 'Ember Astrolabe');
     recover(state, 'icarus', 'Icarus Core');
     R.fuel = 51; R.hull = 79; R.minerals = 24; R.missionTime = 1800;
-    // Park the ship in open space in the top-right quadrant, clear of labels.
-    placeShip(state, 2600, -2200, 0.4, false);
+    placeShip(state, -2400, 1800, 0.4, false);
     state.chartOpen = true;
+    state.shotCamera = { x: -2400, y: 1800, zoom: 1.0, w: 1280, h: 720 };
     setLog(state, [
       'T+00:12:40  Surveyed Keth — rust plains mapped.',
       'T+00:18:22  Ember Astrolabe — a star no chart remembers.',

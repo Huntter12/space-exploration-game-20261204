@@ -64,10 +64,10 @@ export function buildPlanetDetail(planet) {
     }
   }
   if (planet.type === 'volcanic') {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 14; i++) {
       const a = rng() * Math.PI * 2;
       const d = Math.sqrt(rng()) * r * 0.75;
-      const len = 22 + rng() * 44;
+      const len = 26 + rng() * 52;
       const ang = rng() * Math.PI * 2;
       detail.veins.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, len, ang });
     }
@@ -279,30 +279,32 @@ export function drawPlanet(ctx, planet, time) {
       ctx.stroke();
     }
   } else if (planet.type === 'volcanic') {
-    ctx.fillStyle = '#2b2320';
+    // Basalt kept light enough to read against dark space: the lava, not
+    // the dark, is what the eye should find first.
+    ctx.fillStyle = '#453129';
     ctx.fillRect(-r, -r, r * 2, r * 2);
     for (let i = 0; i < 6; i++) {
       const c = planet.detail.craters[i];
       if (!c) continue;
-      ctx.fillStyle = 'rgba(74, 50, 38, 0.8)';
+      ctx.fillStyle = 'rgba(94, 64, 46, 0.8)';
       ctx.beginPath();
       ctx.ellipse(c.x, c.y, c.rad * 2.4, c.rad * 1.5, i * 0.7, 0, Math.PI * 2);
       ctx.fill();
     }
     // Glowing lava veins, pulsing with the planet's heat.
-    const pulse = 0.75 + Math.sin(time * 2.2) * 0.25;
+    const pulse = 0.85 + Math.sin(time * 2.2) * 0.15;
     ctx.save();
     ctx.shadowColor = '#ff6a2a';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 18;
     for (const v of planet.detail.veins) {
-      ctx.strokeStyle = `rgba(255, ${Math.floor(90 + 60 * pulse)}, 42, ${0.55 + 0.4 * pulse})`;
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = `rgba(255, ${Math.floor(110 + 60 * pulse)}, 42, ${0.7 + 0.3 * pulse})`;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.moveTo(v.x, v.y);
       ctx.lineTo(v.x + Math.cos(v.ang) * v.len, v.y + Math.sin(v.ang) * v.len);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 190, 90, 0.9)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255, 200, 100, 0.95)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(v.x, v.y);
       ctx.lineTo(v.x + Math.cos(v.ang) * v.len, v.y + Math.sin(v.ang) * v.len);

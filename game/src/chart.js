@@ -6,6 +6,12 @@
 
 import { WORLD, PLANETS, BELT, stormCentres } from './config.js';
 import { surveyPercent, mineralCount } from './resources.js';
+import { nextTarget } from './route.js';
+
+// Placed label boxes for this chart frame: label() nudges a new label down
+// until it clears every label already placed, so no two labels print on
+// top of each other. Reset at the start of every drawChart.
+let placedLabels = [];
 
 /** The chart's geometry for a 1280x480 frame (scales with the canvas). */
 function layout(w, h) {
@@ -22,6 +28,7 @@ function layout(w, h) {
  */
 export function drawChart(ctx, state, w, h) {
   const { ship, res } = state;
+  placedLabels = [];
   const L = layout(w, h);
   const X = (wx) => L.cx + wx * L.scale;
   const Y = (wy) => L.cy + wy * L.scale;
@@ -30,7 +37,7 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillStyle = 'rgba(3, 8, 16, 0.90)';
   ctx.fillRect(0, 0, w, h);
 
-  // Header: title + totals across the top.
+  // Header: title + totals across the top, plus the next move.
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#e8f2f4';
@@ -39,8 +46,10 @@ export function drawChart(ctx, state, w, h) {
   ctx.font = '15px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = '#9fd8e8';
   const survey = Math.floor(surveyPercent(state.planets));
+  const nx = nextTarget(state);
+  const nextLine = nx ? `    ·    NEXT: ${nx.name.toUpperCase()} — ${Math.floor(nx.pct)}% — ${Math.round(nx.dist).toLocaleString('en-US')}u` : '    ·    SURVEY COMPLETE';
   ctx.fillText(
-    `SURVEY ${survey}%    ·    ARTIFACTS ${res.artifacts.length}/3    ·    MINERALS ${mineralCount(res)}    ·    FUEL ${Math.floor(res.fuel)}%    ·    HULL ${Math.floor(res.hull)}%    ·    ${formatClockShort(res.missionTime)}`,
+    `SURVEY ${survey}%    ·    ARTIFACTS ${res.artifacts.length}/3    ·    MINERALS ${mineralCount(res)}    ·    FUEL ${Math.floor(res.fuel)}%    ·    HULL ${Math.floor(res.hull)}%    ·    ${formatClockShort(res.missionTime)}${nextLine}`,
     w / 2, 56,
   );
   ctx.strokeStyle = 'rgba(120, 200, 230, 0.35)';
@@ -59,7 +68,8 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillStyle = 'rgba(200, 170, 120, 0.85)';
   ctx.font = '12px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'left';
-  const beltA = -Math.PI / 4;
+  // Lower-left stretch of the belt, clear of the ship label and the legend.
+  const beltA = (Math.PI * 3) / 4;
   ctx.fillText('ASTEROID BELT',
     L.cx + Math.cos(beltA) * BELT.radius * L.scale + 6,
     L.cy + Math.sin(beltA) * BELT.radius * L.scale - 4);
@@ -187,7 +197,9 @@ export function drawChart(ctx, state, w, h) {
   ctx.beginPath();
   ctx.arc(sx, sy, 17, 0, Math.PI * 2);
   ctx.stroke();
-  label(ctx, sx, sy + 30, 'SS MERIDIAN — YOU', '#ffffff', 'center');
+  // Label on the clear side: above the marker in the upper half, below it
+  // in the lower half, so it never sits on the belt text or a planet label.
+  label(ctx, sx, sy + (sy < L.cy ? -30 : 30), 'SS MERIDIAN — YOU', '#ffffff', 'center');
 
   // Legend, left strip under the header.
   const lx = 24;
@@ -298,10 +310,20 @@ function label(ctx, x, y, text, color, align, bg) {
   let bx = x;
   if (align === 'center') bx = x - tw / 2;
   if (align === 'right') bx = x - tw;
+  // Nudge down until this label's box clears every label already placed.
+  let by = y;
+  for (let n = 0; n < 5; n++) {
+    const hit = placedLabels.some((r) =>
+      bx - 3 < r.x + r.w + 4 && bx + tw + 3 > r.x - 4 &&
+      by - 11 < r.y + r.h + 4 && by + 4 > r.y - 4);
+    if (!hit) break;
+    by += 16;
+  }
+  placedLabels.push({ x: bx - 3, y: by - 11, w: tw + 6, h: 15 });
   ctx.fillStyle = bg || 'rgba(3, 8, 16, 0.65)';
-  ctx.fillRect(bx - 3, y - 11, tw + 6, 15);
+  ctx.fillRect(bx - 3, by - 11, tw + 6, 15);
   ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, x, by);
 }
 
 function legendRow(ctx, x, y, color, mark, text) {

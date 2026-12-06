@@ -46,8 +46,8 @@ export function drawRock(ctx, rock) {
   ctx.strokeStyle = 'rgba(20, 12, 8, 0.7)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  // Lit facet on the star-facing side.
-  ctx.fillStyle = 'rgba(255, 210, 150, 0.22)';
+  // Lit facet on the star-facing side: strong enough to read at a glance.
+  ctx.fillStyle = 'rgba(255, 210, 150, 0.38)';
   ctx.beginPath();
   ctx.moveTo(rock.verts[0].x, rock.verts[0].y);
   ctx.lineTo(rock.verts[1].x, rock.verts[1].y);
@@ -55,12 +55,12 @@ export function drawRock(ctx, rock) {
   ctx.closePath();
   ctx.fill();
   if (rock.ore) {
-    ctx.fillStyle = 'rgba(255, 190, 80, 0.9)';
+    ctx.fillStyle = 'rgba(255, 190, 80, 0.95)';
     ctx.beginPath();
-    ctx.arc(rock.size * 0.2, -rock.size * 0.15, 2, 0, Math.PI * 2);
+    ctx.arc(rock.size * 0.2, -rock.size * 0.15, 2.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(-rock.size * 0.25, rock.size * 0.3, 1.5, 0, Math.PI * 2);
+    ctx.arc(-rock.size * 0.25, rock.size * 0.3, 2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

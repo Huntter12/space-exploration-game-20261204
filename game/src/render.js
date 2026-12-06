@@ -7,6 +7,7 @@ import { drawPlanet } from './planets.js';
 import { drawBelt, drawWreck, drawStation, drawStorm } from './sites.js';
 import { drawShip, drawTrail, drawBeacon } from './ship.js';
 import { drawScan } from './scan.js';
+import { drawRoute } from './route.js';
 import { WORLD } from './config.js';
 
 /** Build the background once from the seed: stars, spirals and nebula washes. */
@@ -60,7 +61,13 @@ function tileStars(seed, tx, ty, tile) {
 
 /** Camera: world centre + zoom for this frame. */
 export function cameraFor(state, w, h) {
-  if (state.shotCamera) return state.shotCamera;
+  if (state.shotCamera) {
+    // A staged shot keeps its centre and zoom, but always takes the real
+    // viewport size: v2's shots carried w/h 1280x480 into a 1280x720 frame,
+    // so the background only ever painted the top band and the additive
+    // nebula washes accumulated to white below it (verified by pixel reads).
+    return { ...state.shotCamera, w, h };
+  }
   return {
     x: state.ship.x,
     y: state.ship.y,
@@ -294,6 +301,14 @@ export function renderWorld(ctx, state, cam, time) {
   ctx.restore();
 
   ctx.restore();
+
+  // Plotted course (screen space, over the world): the route decision,
+  // drawn. Needs the camera's screen transform, so it runs after the
+  // world block restores the transform.
+  if (state.ship.beacon) {
+    drawRoute(ctx, state.ship, state.ship.beacon,
+      (wx, wy) => worldToScreen(cam, wx, wy), w, h, time);
+  }
 
   // Screen-space vignette: softens the frame edges.
   const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.42, w / 2, h / 2, h * 0.95);
