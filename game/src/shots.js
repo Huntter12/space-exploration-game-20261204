@@ -74,7 +74,7 @@ export function applyShot(state, name) {
     setLog(state, [
       'T+00:04:11  Surveyed Veyra — banded giant mapped.',
       'T+00:09:38  Icarus Core — warm after forty years cold.',
-      'T+00:15:02  Mined 12 ore in the belt — tanks holding.',
+      'T+00:15:02  Mined 12 ore — refined +6 fuel from the belt.',
       'T+00:22:27  Scanning SS Halcyon — beacon still blinking.',
     ]);
     return true;
@@ -105,7 +105,8 @@ export function applyShot(state, name) {
       'T+00:11:04  Surveyed Ilya — ice over a black ocean.',
       'T+00:19:47  Ember Astrolabe — a star no chart remembers.',
       'T+00:26:31  Vigil\'s Last Log — "We held the line."',
-      'T+00:31:12  Mined 18 ore — the belt here runs rich.',
+      'T+00:31:12  Mined 18 ore — refined +6 fuel, tanks holding.',
+      'T+00:33:40  Salvaged +20 fuel from SS Halcyon.',
       'T+00:35:05  Scanning Icarus Relay — signal strong.',
     ]);
     return true;
@@ -133,7 +134,7 @@ export function applyShot(state, name) {
       'T+00:33:47  Surveyed Nhal — ringed giant charted.',
       'T+00:38:02  Surveyed Pyros — lava cracks mapped.',
       'T+00:41:19  Vigil\'s Last Log — "We held the line."',
-      'T+00:41:19  SURVEY COMPLETE — every world mapped.',
+      'T+00:41:19  SURVEY COMPLETE — every world mapped. Efficiency 84%.',
     ]);
     // The artifact banner, held up for the still frame.
     state.stagedBanner = {
@@ -159,6 +160,7 @@ export function applyShot(state, name) {
       'T+00:12:40  Surveyed Keth — rust plains mapped.',
       'T+00:18:22  Ember Astrolabe — a star no chart remembers.',
       'T+00:24:05  Mined 24 ore — refuel at Haven Ring.',
+      'T+00:28:14  Nhal lies outside fuel range — refuel at Ember Dock first.',
     ]);
     return true;
   }

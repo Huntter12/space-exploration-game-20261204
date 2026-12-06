@@ -13,22 +13,34 @@ export function legFuel(d) {
 }
 
 /**
- * Nearest unscanned planet or unrecovered wreck from the ship, or null
- * when the survey is complete. The HUD's NEXT line and the chart's NEXT
- * callout both read this, so the next move is always named.
+ * H4: the next move, ranked by VALUE, not just distance. A rich world
+ * (value 3) outranks a nearer poor one, so each discovery re-ranks the
+ * route: score = value * 1500 - distance. The HUD's NEXT line and the
+ * chart's NEXT callout both read this, so the next move is always named.
+ * Returns { name, kind, dist, pct, value } or null when complete.
  */
 export function nextTarget(state) {
   let best = null;
-  let bestD = Infinity;
+  let bestScore = -Infinity;
   for (const p of state.planets) {
     if (p.scanProgress >= 100) continue;
     const d = Math.max(0, dist(state.ship.x, state.ship.y, p.x, p.y) - p.radius);
-    if (d < bestD) { bestD = d; best = { name: p.name, kind: p.kind, dist: d, pct: p.scanProgress }; }
+    const score = (p.value || 1) * 1500 - d;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { name: p.name, kind: p.kind, dist: d, pct: p.scanProgress, value: p.value || 1 };
+    }
   }
   for (const w of state.wrecks) {
     if (w.recovered) continue;
     const d = Math.max(0, dist(state.ship.x, state.ship.y, w.x, w.y) - w.radius);
-    if (d < bestD) { bestD = d; best = { name: w.name, kind: w.kind, dist: d, pct: w.scanProgress }; }
+    // A wreck pays an artifact AND salvage fuel, so it ranks like a
+    // value-2 world: worth a detour when it is close.
+    const score = 2 * 1500 - d;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { name: w.name, kind: w.kind, dist: d, pct: w.scanProgress, value: 2 };
+    }
   }
   return best;
 }

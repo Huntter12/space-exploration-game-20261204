@@ -2,7 +2,7 @@
 // The log wraps whole words and never truncates a line mid-word; every line
 // carries its mission timestamp.
 
-import { formatClock, mineralCount, surveyPercent } from './resources.js';
+import { formatClock, formatWindowLeft, mineralCount, surveyPercent, efficiencyScore, windowLeft } from './resources.js';
 import { shipSpeed } from './physics.js';
 import { dist } from './physics.js';
 import { nextTarget } from './route.js';
@@ -14,6 +14,7 @@ export function bindHud(doc) {
   const $ = (id) => doc.getElementById(id);
   return {
     clock: $('hud-clock'),
+    window: $('hud-window'),
     objective: $('hud-objective'),
     fuelBar: $('hud-fuel-bar'),
     fuelText: $('hud-fuel-text'),
@@ -22,6 +23,7 @@ export function bindHud(doc) {
     minerals: $('hud-minerals'),
     artifacts: $('hud-artifacts'),
     survey: $('hud-survey'),
+    efficiency: $('hud-efficiency'),
     log: $('hud-log'),
     targetName: $('hud-target-name'),
     targetKind: $('hud-target-kind'),
@@ -90,6 +92,11 @@ export function updateBanner(hud, state) {
 export function updateHud(hud, state) {
   const { res, ship } = state;
   hud.clock.textContent = formatClock(res.missionTime);
+  // H4: the return window countdown — the clock that makes route order
+  // a decision. Turns urgent (red) under 5:00 left.
+  const left = windowLeft(res);
+  hud.window.textContent = `WINDOW ${formatWindowLeft(res)} LEFT`;
+  hud.window.classList.toggle('urgent', left <= 300 && !res.outcome);
   hud.fuelBar.style.width = `${res.fuel.toFixed(1)}%`;
   hud.fuelBar.classList.toggle('low', res.fuel <= 25);
   hud.fuelText.textContent = `FUEL ${Math.floor(res.fuel)}%`;
@@ -100,6 +107,8 @@ export function updateHud(hud, state) {
   hud.artifacts.textContent = `ARTIFACTS ${res.artifacts.length}/3`;
   const survey = surveyPercent(state.planets);
   hud.survey.textContent = `SURVEY ${Math.floor(survey)}%`;
+  // H4: efficiency — the score that rewards a fast, thrifty, complete route.
+  hud.efficiency.textContent = `EFFICIENCY ${efficiencyScore(res, state.planets)}%`;
   hud.speed.textContent = `SPEED ${Math.round(shipSpeed(ship))} u/s`;
 
   // Nearest scannable target and nearest refuel point.
@@ -124,26 +133,29 @@ export function updateHud(hud, state) {
     hud.refuelDist.textContent = `${Math.round(nearestD)} u`;
   }
 
-  // Next move: the nearest unscanned world or unrecovered wreck.
+  // Next move: the highest-value unscanned world or unrecovered wreck.
   const nx = nextTarget(state);
   hud.next.textContent = nx
-    ? `${nx.name.toUpperCase()} — ${Math.round(nx.dist).toLocaleString('en-US')}u`
+    ? `${nx.name.toUpperCase()}${'★'.repeat(nx.value || 1)} — ${Math.round(nx.dist).toLocaleString('en-US')}u`
     : '—';
 
   // Objective line follows progress.
   if (res.outcome === 'won') {
-    hud.objective.textContent = '✓ SURVEY COMPLETE — all worlds mapped, all artifacts home';
+    hud.objective.textContent = `✓ SURVEY COMPLETE — Efficiency ${efficiencyScore(res, state.planets)}% · ${res.artifacts.length}/3 artifacts`;
+  } else if (res.outcome === 'window') {
+    hud.objective.textContent = '✗ RETURN WINDOW CLOSED — the survey ends where it stands';
   } else if (res.artifacts.length >= 3) {
-    hud.objective.textContent = `OBJECTIVE: finish the survey — ${Math.floor(survey)}% mapped`;
+    hud.objective.textContent = `OBJECTIVE: finish the survey — ${Math.floor(survey)}% mapped · window ${formatWindowLeft(res)} left`;
   } else {
     hud.objective.textContent = `OBJECTIVE: survey 6 worlds + recover 3 artifacts — ${Math.floor(survey)}% · ${res.artifacts.length}/3`;
   }
 
-  // Warnings: low fuel, low hull, inside a storm.
+  // Warnings: low fuel, low hull, inside a storm, window closing.
   const warnings = [];
   if (res.fuel <= 25 && !res.outcome) warnings.push('⚠ LOW FUEL — dock at a station');
   if (res.hull <= 25 && !res.outcome) warnings.push('⚠ HULL CRITICAL');
   if (state.inStorm) warnings.push('⚠ RADIATION STORM — hull draining');
+  if (left <= 300 && !res.outcome) warnings.push('⚠ RETURN WINDOW CLOSING');
   if (warnings.length) {
     hud.warn.textContent = warnings.join('   ');
     hud.warn.classList.remove('hidden');

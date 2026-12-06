@@ -29,18 +29,34 @@ export const TUNING = {
   brakeAccel: 260,         // Space: retro-thrust toward zero velocity
   turnRate: 3.4,           // radians / s while steering with A/D (kept for feel)
   fuelMax: 100,
-  fuelBurnPerSecond: 2.4,  // full thrust burn; a long crossing costs ~15-20 fuel
+  fuelBurnPerSecond: 3.4,  // H4: fuel is a real budget now — full thrust
+  // burns a tank in ~30 s, so a full survey needs 3+ tanks and every
+  // refuel detour is a decision, not a pit stop. A long crossing costs
+  // ~25-30 fuel; the priced leg on the route line now matters.
   fuelBurnBrake: 0.9,
   hullMax: 100,
   stormHullDrainPerSecond: 5.5,
   collisionDamage: 9,
   asteroidBumpDamage: 4,
+  // H4: the return window. The survey must be finished before it closes
+  // (45:00); after that the mission ends with whatever is mapped. Route
+  // ORDER is now a decision: near safe worlds first, or far rich ones?
+  windowSeconds: 2700,
+  windowWarnSeconds: 300,   // countdown turns urgent under 5:00 left
+  // H4: salvage + refine economy.
+  salvageFuel: 20,          // fuel salvaged from a wreck with its artifact
+  refineOreBatch: 10,       // ore per refine batch
+  refineFuelGain: 6,        // fuel gained per batch refined
+  // H4: fuel-range ring on the chart — one fuel unit buys this many world
+  // units of conservative cruise (with manoeuvring). Shown with a "~".
+  fuelRangePerUnit: 40,
   scanRangePad: 150,       // scan allowed within target radius + this
   scanMaxSpeed: 70,        // must be slower than this to hold a scan
   scanRatePerSecond: 9,    // % per second while in range and slow
   dockRange: 110,          // distance from station centre that counts as docked
   dockMaxSpeed: 55,
-  refuelPerSecond: 9,
+  refuelPerSecond: 7,   // H4: refuelling is slower too — a dock stop
+  // costs mission time as well as the detour, so it is a real decision.
   repairPerSecond: 7,
   mineRange: 2100,         // belt band: |dist from star - beltRadius| < mineRange/2
   mineMaxSpeed: 85,
@@ -55,45 +71,49 @@ export const TUNING = {
 
 // ---------------------------------------------------------------- planets
 // angle: degrees around the star. radius: world units (large on screen).
+// value (H4): survey value 1-3 — a rich world pays more toward the mission
+// and outranks a nearer poor one in the NEXT hint, so discoveries change
+// the next move. Keth's rust plains run deep with ore; Pyros's lava cracks
+// hide rare minerals. The value shows as stars on the chart once known.
 export const PLANETS = [
   {
     id: 'veyra', name: 'Veyra', kind: 'Banded gas giant', type: 'gas',
-    orbit: 950, angle: -35, radius: 230,
+    orbit: 950, angle: -35, radius: 230, value: 2,
     palette: ['#c98a4b', '#e8c07a', '#8a5a2e', '#f2d89a', '#a06a35'],
     atmosphere: 'rgba(232, 192, 122, 0.35)',
     blurb: 'A banded giant whose storms never sleep.',
   },
   {
     id: 'keth', name: 'Keth', kind: 'Rust desert world', type: 'desert',
-    orbit: 1350, angle: 140, radius: 150,
+    orbit: 1350, angle: 140, radius: 150, value: 3,
     palette: ['#a34a28', '#c96a3a', '#7c3418', '#d98a52'],
     atmosphere: 'rgba(201, 106, 58, 0.28)',
     blurb: 'Cratered rust plains under a thin amber sky.',
   },
   {
     id: 'ilya', name: 'Ilya', kind: 'Ice world', type: 'ice',
-    orbit: 1750, angle: 55, radius: 130,
+    orbit: 1750, angle: 55, radius: 130, value: 1,
     palette: ['#bfe3ee', '#7fb8cc', '#e8f6fa', '#5a93a8'],
     atmosphere: 'rgba(150, 205, 230, 0.35)',
     blurb: 'A cracked ice shell over a black ocean.',
   },
   {
     id: 'sarn', name: 'Sarn', kind: 'Ocean world', type: 'ocean',
-    orbit: 2250, angle: -120, radius: 170,
+    orbit: 2250, angle: -120, radius: 170, value: 2,
     palette: ['#1f6fb2', '#2f9e8f', '#174e80', '#7cc7b8', '#e8f2ee'],
     atmosphere: 'rgba(90, 170, 220, 0.4)',
     blurb: 'One endless ocean, stitched with cloud.',
   },
   {
     id: 'pyros', name: 'Pyros', kind: 'Volcanic world', type: 'volcanic',
-    orbit: 2750, angle: 20, radius: 140,
+    orbit: 2750, angle: 20, radius: 140, value: 3,
     palette: ['#2b2320', '#4a3226', '#ff6a2a', '#ffb347', '#8a2a12'],
     atmosphere: 'rgba(255, 110, 50, 0.3)',
     blurb: 'Lava cracks glow through the dark basalt.',
   },
   {
     id: 'nhal', name: 'Nhal', kind: 'Ringed ice giant', type: 'icegiant',
-    orbit: 3300, angle: -160, radius: 200,
+    orbit: 3300, angle: -160, radius: 200, value: 1,
     palette: ['#8fb8c9', '#5f8fa3', '#cfe6ee', '#3f6a7d'],
     atmosphere: 'rgba(160, 200, 220, 0.35)',
     blurb: 'A pale giant wearing a thin bright ring.',

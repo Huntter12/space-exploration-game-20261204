@@ -27,6 +27,8 @@
   .panel h1 { font-size: 15px; letter-spacing: 0.12em; color: #e8f2f4; }
   .panel .sub { font-size: 12px; color: #9fd8e8; }
   .panel .clock { font-size: 13px; color: #ffd9a0; font-variant-numeric: tabular-nums; }
+  .panel .window { font-size: 13px; color: #7de8c8; font-variant-numeric: tabular-nums; }
+  .panel .window.urgent { color: #ff8a6a; font-weight: 700; }
 
   #hud-top-left { top: 10px; left: 10px; min-width: 250px; }
   #hud-objective { margin-top: 3px; font-size: 12px; color: #bdf3d8; }
@@ -116,7 +118,7 @@
 
 <div id="hud-top-left" class="panel">
   <h1>SS MERIDIAN</h1>
-  <div class="sub">EMBERLINE SYSTEM &middot; <span id="hud-clock" class="clock">T+00:00:00</span></div>
+  <div class="sub">EMBERLINE SYSTEM &middot; <span id="hud-clock" class="clock">T+00:00:00</span> &middot; <span id="hud-window" class="window">WINDOW 45:00 LEFT</span></div>
   <div id="hud-objective">OBJECTIVE: survey 6 worlds + recover 3 artifacts</div>
 </div>
 
@@ -124,7 +126,7 @@
   <div class="bar-row"><span id="hud-fuel-text" class="bar-label">FUEL 100%</span><div class="bar-track"><div id="hud-fuel-bar" class="bar-fill"></div></div></div>
   <div class="bar-row"><span id="hud-hull-text" class="bar-label">HULL 100%</span><div class="bar-track"><div id="hud-hull-bar" class="bar-fill"></div></div></div>
   <div class="stat-line"><b id="hud-minerals">MINERALS 0</b> &nbsp;·&nbsp; <b id="hud-artifacts">ARTIFACTS 0/3</b></div>
-  <div class="stat-line"><b id="hud-survey">SURVEY 0%</b></div>
+  <div class="stat-line"><b id="hud-survey">SURVEY 0%</b> &nbsp;·&nbsp; <b id="hud-efficiency">EFFICIENCY 0%</b></div>
 </div>
 
 <div id="hud-log" class="panel">

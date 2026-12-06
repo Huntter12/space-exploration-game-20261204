@@ -4,8 +4,8 @@
 // the legend sits in the left strip. Labels are one line each, placed by
 // site kind (planets above, wrecks below, stations right) so none overlap.
 
-import { WORLD, PLANETS, BELT, stormCentres } from './config.js';
-import { surveyPercent, mineralCount } from './resources.js';
+import { WORLD, PLANETS, BELT, TUNING, stormCentres } from './config.js';
+import { surveyPercent, mineralCount, windowLeft, formatWindowLeft } from './resources.js';
 import { nextTarget } from './route.js';
 
 // Placed label boxes for this chart frame: label() nudges a new label down
@@ -47,9 +47,9 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillStyle = '#9fd8e8';
   const survey = Math.floor(surveyPercent(state.planets));
   const nx = nextTarget(state);
-  const nextLine = nx ? `    ·    NEXT: ${nx.name.toUpperCase()} — ${Math.floor(nx.pct)}% — ${Math.round(nx.dist).toLocaleString('en-US')}u` : '    ·    SURVEY COMPLETE';
+  const nextLine = nx ? `    ·    NEXT: ${nx.name.toUpperCase()}${nx.value >= 3 ? ' ★★★' : nx.value === 2 ? ' ★★' : ' ★'} — ${Math.floor(nx.pct)}% — ${Math.round(nx.dist).toLocaleString('en-US')}u` : '    ·    SURVEY COMPLETE';
   ctx.fillText(
-    `SURVEY ${survey}%    ·    ARTIFACTS ${res.artifacts.length}/3    ·    MINERALS ${mineralCount(res)}    ·    FUEL ${Math.floor(res.fuel)}%    ·    HULL ${Math.floor(res.hull)}%    ·    ${formatClockShort(res.missionTime)}${nextLine}`,
+    `SURVEY ${survey}%    ·    ARTIFACTS ${res.artifacts.length}/3    ·    MINERALS ${mineralCount(res)}    ·    FUEL ${Math.floor(res.fuel)}%    ·    HULL ${Math.floor(res.hull)}%    ·    WINDOW ${formatWindowLeft(res)} LEFT${nextLine}`,
     w / 2, 56,
   );
   ctx.strokeStyle = 'rgba(120, 200, 230, 0.35)';
@@ -177,6 +177,35 @@ export function drawChart(ctx, state, w, h) {
   }
 
   // Ship marker: white triangle, label below.
+  // H4: the fuel-range ring first — a dashed circle around the ship
+  // showing how far the tank still reaches (~fuel x 40u of cruise). The
+  // route decision is now a spatial constraint on the chart itself: a
+  // target outside the ring costs a refuel stop first.
+  const rangeR = Math.max(0, res.fuel) * TUNING.fuelRangePerUnit * L.scale;
+  if (rangeR > 4) {
+    ctx.save();
+    ctx.setLineDash([8, 7]);
+    ctx.strokeStyle = 'rgba(125, 232, 200, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(X(ship.x), Y(ship.y), rangeR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    const rangeLabel = `FUEL RANGE ~${Math.round(Math.max(0, res.fuel) * TUNING.fuelRangePerUnit).toLocaleString('en-US')}u`;
+    const rlw = ctx.measureText(rangeLabel).width;
+    // Label at the TOP of the ring, centred on the ship: the 45-degree
+    // spot lands on the star's label when the ship sits far out, but the
+    // top of the ring stays clear of the centre.
+    const rx = Math.max(24, Math.min(w - rlw - 28, X(ship.x) - rlw / 2));
+    const ry = Math.max(80, Math.min(h - 30, Y(ship.y) - rangeR - 8));
+    ctx.fillStyle = 'rgba(3, 8, 16, 0.65)';
+    ctx.fillRect(rx - 3, ry - 11, rlw + 6, 15);
+    ctx.fillStyle = '#7de8c8';
+    ctx.fillText(rangeLabel, rx, ry);
+    ctx.restore();
+  }
   const sx = X(ship.x);
   const sy = Y(ship.y);
   ctx.save();
@@ -230,7 +259,7 @@ export function drawChart(ctx, state, w, h) {
   ctx.fillStyle = '#8fb8c4';
   ctx.font = '12px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('one ring = one orbit  ·  belt in amber  ·  storms in red', L.cx, h - 16);
+  ctx.fillText('one ring = one orbit  ·  belt in amber  ·  storms in red  ·  dashed ring = fuel range  ·  ★ = survey value', L.cx, h - 16);
   ctx.textAlign = 'right';
   ctx.fillText('EMBERLINE SURVEY', w - 24, h - 16);
 }
@@ -245,7 +274,8 @@ function drawSurveyPanel(ctx, state, L, y, height) {
   for (const p of state.planets) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#e8f2f4';
-    ctx.fillText(p.name, x + 14, rowY);
+    // H4: survey value as stars — a rich world is worth the detour.
+    ctx.fillText(`${p.name} ${'★'.repeat(p.value || 1)}`, x + 14, rowY);
     ctx.fillStyle = '#8fb8c4';
     ctx.fillText(p.kind, x + 108, rowY);
     const barX = x + 268;
@@ -333,9 +363,3 @@ function legendRow(ctx, x, y, color, mark, text) {
   ctx.fillText(text, x + 16, y);
 }
 
-function formatClockShort(seconds) {
-  const s = Math.floor(seconds);
-  const mm = String(Math.floor(s / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return `T+${mm}:${ss}`;
-}

@@ -7,7 +7,7 @@ import { createShip, updateTrail } from './ship.js';
 import { buildPlanetDetail } from './planets.js';
 import { buildBelt } from './sites.js';
 import { createScan, stepScan } from './scan.js';
-import { createResources, burnFuel, damageHull, refuelAndRepair, mineOre, mineralCount, recoverArtifact, surveyPercent, checkWin, formatClock } from './resources.js';
+import { createResources, burnFuel, damageHull, refuelAndRepair, mineOre, mineralCount, recoverArtifact, salvageFuel, refineOre, surveyPercent, checkWin, checkWindow, efficiencyScore, formatClock } from './resources.js';
 import { bindHud, logLine, showBanner, updateBanner, updateHud, refreshLog } from './hud.js';
 import { drawChart } from './chart.js';
 import { buildBackground, cameraFor, renderWorld } from './render.js';
@@ -212,6 +212,12 @@ function update(dt) {
   if (Math.abs(starDist - 2050) < 190 && speed < TUNING.mineMaxSpeed) {
     state.mining = true;
     mineOre(res, dt);
+    // H4: ore refines into fuel — the belt is a fuel decision with hull
+    // risk, not a free counter. Every 10 ore becomes +6 fuel.
+    const batches = refineOre(res);
+    if (batches > 0) {
+      logLine(hud, state, `Refined ${batches * 10} ore → +${batches * 6} fuel — tanks topped from the belt.`);
+    }
     let best = null;
     let bestD = Infinity;
     for (const rock of state.rocks) {
@@ -220,7 +226,7 @@ function update(dt) {
     }
     // The beam only reaches a rock that is actually close by.
     state.miningRock = bestD < 260 ? best : null;
-    const whole = mineralCount(res);
+    const whole = mineralCount(res) + res.refinedBatches * 10;
     if (whole >= state.minedLoggedAt + 10) {
       state.minedLoggedAt = whole;
       logLine(hud, state, `Mined ${whole} ore in the belt — hold filling.`);
@@ -234,26 +240,44 @@ function update(dt) {
     if (event.type === 'artifact') {
       const wreck = event.body;
       recoverArtifact(res, wreck);
+      // H4: a wreck's tanks are salvage — the artifact pays fuel too,
+      // so a wreck detour is a fuel decision, not a checklist item.
+      const salvaged = salvageFuel(res);
       discoveryChime();
       showBanner(hud, state, 'ARTIFACT RECOVERED', `${wreck.artifact} — ${wreck.artifactLine}`, 'win');
       logLine(hud, state, `Artifact recovered: ${wreck.artifact} — ${wreck.artifactLine}`);
+      if (salvaged > 0) {
+        logLine(hud, state, `Salvaged +${salvaged} fuel from ${wreck.name} — tanks refilled from the wreck.`);
+      }
     } else {
       surveyChime();
       logLine(hud, state, `Surveyed ${event.body.name} — ${event.body.blurb}`);
+      // H4: a rich world pays a bonus and re-ranks the route.
+      if ((event.body.value || 1) >= 3) {
+        logLine(hud, state, `RICH WORLD — ${event.body.name} runs deep. Efficiency up.`);
+      }
     }
+  }
+
+  // H4: the return window — the mission ends when it closes.
+  if (checkWindow(res, state.planets)) {
+    showBanner(hud, state, 'RETURN WINDOW CLOSED', res.outcomeReason, 'bad');
+    logLine(hud, state, 'RETURN WINDOW CLOSED — the survey ends where it stands.');
   }
 
   // Win check.
   if (checkWin(res, state.planets)) {
     showBanner(hud, state, 'SURVEY COMPLETE', res.outcomeReason, 'win');
-    logLine(hud, state, 'SURVEY COMPLETE — every world mapped, every artifact home.');
+    logLine(hud, state, `SURVEY COMPLETE — every world mapped, every artifact home. Efficiency ${efficiencyScore(res, state.planets)}%.`);
   }
 
   // Outcome banner, once.
   if (res.outcome && !state.outcomeShown) {
     state.outcomeShown = true;
     if (res.outcome !== 'won') {
-      showBanner(hud, state, res.outcome === 'adrift' ? 'ADRIFT' : 'SHIP LOST', res.outcomeReason, 'bad');
+      const title = res.outcome === 'adrift' ? 'ADRIFT'
+        : res.outcome === 'window' ? 'RETURN WINDOW CLOSED' : 'SHIP LOST';
+      showBanner(hud, state, title, res.outcomeReason, 'bad');
       logLine(hud, state, res.outcomeReason);
     }
   }
@@ -285,7 +309,7 @@ function frame(now) {
 
 // ---------------------------------------------------------------- boot
 logLine(hud, state, 'Launched from Haven Ring — survey the Emberline system.');
-logLine(hud, state, 'Six worlds to map, three wrecks to search, ore in the belt.');
+logLine(hud, state, 'Six worlds to map, three wrecks to search — and 45:00 to come home.');
 
 if (SHOT) {
   const ok = applyShot(state, SHOT);
@@ -304,4 +328,4 @@ ensureAudio();
 requestAnimationFrame(frame);
 
 // Test hook: the play-test driver reads and drives the game through this.
-window.__emberline = { state, input: state.input, version: 'emberline-3.0' };
+window.__emberline = { state, input: state.input, version: 'emberline-4.0' };
